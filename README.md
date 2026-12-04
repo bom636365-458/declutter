@@ -57,4 +57,4 @@ LD_LIBRARY_PATH=/workspace/.libs:/workspace/.tmp/root/usr/lib/x86_64-linux-gnu \
 ## 배포
 
 정적 호스팅이면 어디든 그대로 올리면 됩니다. GitHub Pages는 `bash push.sh` 참고
-(`bom636365-458/declutter-board` 저장소가 만들어져 있어야 합니다).
+(`bom636365-458/declutter` 저장소, 배포 주소 https://bom636365-458.github.io/declutter/).
