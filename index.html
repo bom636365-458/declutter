@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF3DA">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="집 안 물건을 보관·판매·폐기·기증으로 나눠 한 장에 정리하는 보드">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>집 안 물건 처분 보드</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23FFD84A'/%3E%3Cpath d='M12 24 32 15l20 9v20L32 53 12 44z' fill='none' stroke='%23221A15' stroke-width='3.2' stroke-linejoin='round'/%3E%3Cpath d='M12 24l20 9 20-9M32 33v20' fill='none' stroke='%23221A15' stroke-width='3.2' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+/* ================= tokens ================= */
+:root{
+  --bg:#FFF3DA;
+  --bg2:#FFE7BD;
+  --paper:#FFFDF7;
+  --ink:#221A15;
+  --ink2:#4A3B31;
+  --muted:#7C6A5B;
+  --faint:#A2907F;
+  --line:rgba(34,26,21,.14);
+  --hair:rgba(34,26,21,.08);
+  --accent:#FFD84A;
+  --keep:#3B6EF5;  --keep-s:#E7EDFF;
+  --sell:#FF5B2E;  --sell-s:#FFE6DC;
+  --trash:#5C5C70; --trash-s:#EBEBF1;
+  --donate:#00A97A;--donate-s:#DEF6EC;
+  --r:22px;
+  --sans:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  font-family:var(--sans);
+  color:var(--ink);
+  letter-spacing:-.014em;
+  word-break:keep-all;
+  overflow-wrap:break-word;
+  background:
+    radial-gradient(120% 60% at 50% -10%, #FFFBF0 0%, rgba(255,251,240,0) 60%),
+    linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+  padding-bottom:calc(104px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+  background-image:radial-gradient(rgba(34,26,21,.10) 1.1px, transparent 1.1px);
+  background-size:22px 22px;
+  mask-image:linear-gradient(180deg, rgba(0,0,0,.9) 0%, rgba(0,0,0,.25) 70%, rgba(0,0,0,0) 100%);
+}
+body.lock{overflow:hidden}
+button{font-family:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font-family:inherit;letter-spacing:inherit;color:var(--ink);font-size:16px}
+h1,h2,h3,p{margin:0}
+svg{display:block}
+:focus-visible{outline:3px solid #1B4DFF;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none !important}
+
+/* ================= shell ================= */
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:14px 14px 0}
+
+/* ================= header ================= */
+.top{display:flex;align-items:center;gap:10px;padding:2px 2px 14px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.mark{
+  flex:none;width:44px;height:44px;border-radius:13px;background:linear-gradient(150deg,#FFE070,#FFC92B);
+  border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);
+  display:grid;place-items:center;transform:rotate(-4deg);
+}
+.mark svg{width:24px;height:24px}
+.ttl{min-width:0}
+.ttl h1{font-size:clamp(17px,4.9vw,25px);font-weight:900;letter-spacing:-.04em;line-height:1.14}
+.ttl p{margin-top:3px;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:-.02em}
+.acts{display:flex;align-items:center;gap:7px;flex:none}
+.saved{
+  display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:900;color:var(--muted);
+  background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:5px 9px 5px 7px;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.saved i{width:7px;height:7px;border-radius:50%;background:#22B573;display:block;transition:transform .2s}
+.saved.flash{color:#0B7A4B;border-color:#8CD9B6;background:#E8FAF0}
+.saved.flash i{transform:scale(1.35)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-size:13px;font-weight:900;letter-spacing:-.02em;
+  padding:10px 14px;border-radius:13px;border:2px solid var(--ink);
+  background:var(--paper);box-shadow:0 3px 0 var(--ink);
+  transition:transform .1s,box-shadow .1s,background .15s;
+  white-space:nowrap;
+}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.btn.primary{background:var(--accent)}
+.btn.dark{background:var(--ink);color:#FFF6E2}
+.btn.sm{padding:8px 11px;font-size:12px;border-radius:11px}
+.btn.wide{flex:1}
+.btn.danger{color:#B3241A;background:#FFE9E5;border-color:#B3241A;box-shadow:0 3px 0 #B3241A}
+.btn svg{width:16px;height:16px}
+
+/* ================= summary ================= */
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+.tile{
+  position:relative;background:var(--paper);border:2px solid var(--ink);border-radius:18px;
+  padding:12px 13px 11px;box-shadow:0 3px 0 var(--ink);overflow:hidden;
+}
+.tile .lb{font-size:9.5px;font-weight:900;color:var(--muted);letter-spacing:-.01em;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .lb em{font-style:normal;font-size:11px;line-height:1}
+.tile .big{font-size:19px;font-weight:900;letter-spacing:-.045em;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:10.5px;font-weight:700;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+.tile.sell{
+  grid-column:1 / -1;background:linear-gradient(135deg,#FF7A4D 0%,#FF4E1F 100%);color:#FFF8F2;
+  border-color:var(--ink);box-shadow:0 4px 0 var(--ink);padding:12px 14px 11px;
+}
+.tile.sell .sub{display:block}
+.tile.sell::after{
+  content:"";position:absolute;right:-38px;top:-46px;width:132px;height:132px;border-radius:50%;
+  background:radial-gradient(circle at 40% 40%, rgba(255,220,120,.55), rgba(255,220,120,0) 68%);
+}
+.tile.sell .lb{color:rgba(255,248,242,.88)}
+.tile.sell .big{font-size:clamp(27px,7.4vw,38px);letter-spacing:-.05em}
+.tile.sell .sub{color:rgba(255,248,242,.82)}
+.tile.k{background:var(--keep-s);border-color:var(--ink)}
+.tile.k .big{color:var(--keep)}
+.tile.t .big{color:var(--trash)}
+.tile.d{background:var(--donate-s)}
+.tile.d .big{color:var(--donate)}
+.tile .dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+/* ================= tools ================= */
+.tools{
+  background:var(--paper);border:2px solid var(--ink);border-radius:18px;
+  box-shadow:0 3px 0 var(--ink);padding:11px 11px 12px;
+}
+.grp + .grp{margin-top:9px}
+.grp{display:flex;align-items:flex-start;gap:7px}
+.glab{
+  flex:none;font-size:10px;font-weight:900;color:var(--muted);letter-spacing:.06em;
+  padding:6px 0 0;width:24px;
+}
+.chips{display:flex;flex-wrap:wrap;gap:5px;flex:1;min-width:0}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11.5px;font-weight:900;letter-spacing:-.02em;color:var(--ink2);
+  background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 10px;
+  transition:background .15s,border-color .15s,color .15s,transform .1s;
+}
+.chip b{font-size:10px;font-weight:900;color:var(--faint);font-variant-numeric:tabular-nums}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#FFF6E2}
+.chip[aria-pressed="true"] b{color:rgba(255,246,226,.7)}
+
+.chip[data-state="keep"][aria-pressed="true"]{background:var(--keep);border-color:var(--ink)}
+.chip[data-state="sell"][aria-pressed="true"]{background:var(--sell);border-color:var(--ink)}
+.chip[data-state="trash"][aria-pressed="true"]{background:var(--trash);border-color:var(--ink)}
+.chip[data-state="donate"][aria-pressed="true"]{background:var(--donate);border-color:var(--ink)}
+.sortsel{
+  flex:none;font-size:11px;font-weight:900;color:var(--ink2);background:#fff;
+  border:1.5px solid var(--line);border-radius:999px;padding:6px 8px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M1 3l4 4 4-4' fill='none' stroke='%237C6A5B' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;padding-right:24px;
+}
+
+/* demo note */
+.demo{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  margin-top:10px;padding:9px 11px;border-radius:14px;
+  background:#FFF8DF;border:1.5px dashed #C9A44A;
+  font-size:11px;font-weight:800;color:#7A5B17;line-height:1.4;
+}
+.demo .mini{
+  flex:none;font-size:10.5px;font-weight:900;color:#7A5B17;background:#FFE99B;
+  border:1.5px solid #C9A44A;border-radius:999px;padding:4px 9px;
+}
+.demo .mini:active{transform:scale(.96)}
+
+/* ================= grid ================= */
+.gridhead{display:flex;align-items:center;gap:8px;margin:16px 2px 8px}
+.gridhead h2{font-size:13px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
+.gridhead #listCount{font-size:11px;font-weight:800;color:var(--faint);white-space:nowrap;margin-right:auto}
+.gridhead .sortsel{padding:5px 22px 5px 9px;font-size:10.5px;background-position:right 7px center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(266px,1fr));gap:13px;align-items:start}
+
+.card{
+  position:relative;display:flex;flex-direction:column;
+  background:#fff;border:2px solid var(--ink);border-radius:var(--r);
+  box-shadow:0 4px 0 var(--ink);overflow:hidden;
+  transition:transform .14s ease,box-shadow .14s ease;
+  animation:cardIn .32s cubic-bezier(.22,1,.3,1) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(hover:hover){
+  .card:hover{transform:translate(-1px,-1px);box-shadow:5px 6px 0 var(--ink)}
+}
+.thumb{position:relative;height:126px;flex:none;overflow:hidden;background:var(--st-s,#F4EEE2)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{
+  width:100%;height:100%;display:grid;place-items:center;position:relative;
+  background:
+    radial-gradient(circle at 82% 22%, rgba(255,255,255,.75) 0 16%, transparent 17%),
+    radial-gradient(circle at 16% 82%, rgba(255,255,255,.55) 0 12%, transparent 13%),
+    var(--st-s,#F4EEE2);
+}
+.ph .em{font-size:40px;line-height:1;filter:saturate(1.05)}
+.ph .an{
+  position:absolute;left:50%;bottom:9px;transform:translateX(-50%);
+  font-size:10px;font-weight:900;color:rgba(34,26,21,.55);letter-spacing:.02em;
+  background:rgba(255,255,255,.72);border-radius:999px;padding:2px 9px;
+}
+.stamp{
+  position:absolute;left:9px;top:9px;z-index:2;
+  display:inline-flex;align-items:center;gap:3px;
+  background:var(--st);color:#fff;border:1.5px solid var(--ink);border-radius:9px;
+  padding:4px 8px;font-size:10.5px;font-weight:900;letter-spacing:-.02em;
+  transform:rotate(-3deg);box-shadow:0 2px 0 var(--ink);
+}
+.edit{
+  position:absolute;right:9px;top:9px;z-index:2;
+  width:30px;height:30px;border-radius:50%;background:#fff;border:1.5px solid var(--ink);
+  display:grid;place-items:center;box-shadow:0 2px 0 var(--ink);
+  transition:transform .1s,box-shadow .1s;
+}
+.edit:active{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
+.edit svg{width:14px;height:14px}
+.body{padding:11px 12px 12px;display:flex;flex-direction:column;flex:1;min-width:0}
+.nm{font-size:16px;font-weight:900;letter-spacing:-.035em;line-height:1.25}
+.meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{
+  font-size:10.5px;font-weight:900;color:#6B5B4C;background:#F6F0E3;
+  border:1px solid rgba(34,26,21,.12);border-radius:999px;padding:2px 8px;
+}
+.tag.warn{color:#9A5B00;background:#FFF0D4;border-color:#EFC98B}
+.tag.calm{color:#6B5B4C;background:#F6F0E3}
+.prices{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;margin-top:8px}
+.prices .buy{font-size:11px;font-weight:800;color:var(--faint);text-decoration:line-through;text-decoration-color:rgba(162,144,127,.55)}
+.prices .arw{font-size:11px;color:var(--faint)}
+.prices .sl{font-size:14.5px;font-weight:900;color:var(--st);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.prices .sl.none{color:var(--faint);font-weight:800}
+.prices .paid{font-size:11.5px;font-weight:800;color:var(--faint)}
+.memo{
+  font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.5;margin-top:5px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.stbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:auto;padding-top:10px}
+.stbtn{
+  font-size:10.5px;font-weight:900;letter-spacing:-.03em;padding:7px 0;border-radius:10px;
+  background:#FFFDF7;color:#6B5B4C;border:1.5px solid rgba(34,26,21,.16);
+  transition:background .13s,color .13s,box-shadow .13s,transform .1s;
+  min-width:0;
+}
+.stbtn:active{transform:scale(.96)}
+.stbtn[aria-pressed="true"]{
+  background:var(--c);color:#fff;border-color:var(--ink);box-shadow:0 2px 0 var(--ink);
+}
+
+/* empty */
+.addcard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  min-height:186px;width:100%;padding:16px;
+  background:rgba(255,253,247,.55);border:2px dashed rgba(34,26,21,.26);border-radius:var(--r);
+  color:var(--muted);font-size:13px;font-weight:900;letter-spacing:-.02em;
+  transition:background .15s,border-color .15s,transform .1s;
+}
+.addcard .plus{font-size:25px;line-height:1;color:var(--ink2)}
+.addcard:active{transform:scale(.985);background:#FFF8E6}
+@media(hover:hover){.addcard:hover{border-color:rgba(34,26,21,.45);background:#FFF8E6}}
+
+.empty{
+  grid-column:1/-1;text-align:center;padding:34px 18px 32px;
+  background:var(--paper);border:2px dashed rgba(34,26,21,.28);border-radius:var(--r);
+}
+.empty .ico{font-size:44px;line-height:1}
+.empty h3{margin-top:10px;font-size:16px;font-weight:900;letter-spacing:-.03em}
+.empty p{margin-top:5px;font-size:12px;font-weight:700;color:var(--muted);line-height:1.5}
+
+/* footer */
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px;margin:22px 0 4px}
+.foot button{
+  font-size:11px;font-weight:800;color:var(--faint);text-decoration:underline;
+  text-underline-offset:3px;padding:6px 2px;
+}
+.foot button:active{color:var(--ink)}
+.foot .vb{width:1px;height:10px;background:var(--line)}
+.credit{text-align:center;font-size:10.5px;font-weight:700;color:rgba(124,106,91,.7);margin:10px 0 26px}
+
+/* ================= fab ================= */
+.fab{
+  position:fixed;right:14px;
+  bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;
+  display:inline-flex;align-items:center;gap:5px;
+  background:var(--accent);border:2px solid var(--ink);border-radius:999px;
+  padding:12px 16px;font-size:14px;font-weight:900;letter-spacing:-.02em;
+  box-shadow:0 4px 0 var(--ink);
+  transition:transform .1s,box-shadow .1s;
+}
+.fab:active{transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
+.fab svg{width:17px;height:17px}
+.top-add{display:none}
+
+/* ================= sheet ================= */
+.scrim{
+  position:fixed;inset:0;z-index:40;background:rgba(34,26,21,.46);
+  opacity:0;pointer-events:none;transition:opacity .22s ease;
+}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;z-index:50;left:0;right:0;bottom:0;
+  background:var(--paper);border-top:2px solid var(--ink);
+  border-radius:26px 26px 0 0;max-height:93vh;overflow-y:auto;overscroll-behavior:contain;
+  padding:6px 14px calc(16px + env(safe-area-inset-bottom));
+  transform:translateY(103%);visibility:hidden;
+  transition:transform .3s cubic-bezier(.22,.92,.26,1),visibility 0s linear .3s;
+  box-shadow:0 -8px 32px rgba(34,26,21,.18);
+}
+.sheet.on{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.22,.92,.26,1),visibility 0s}
+.grip{width:44px;height:5px;border-radius:99px;background:rgba(34,26,21,.22);margin:4px auto 8px}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.sheethead h2{font-size:18px;font-weight:900;letter-spacing:-.04em}
+.sheethead .x{
+  width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);background:#fff;
+  display:grid;place-items:center;flex:none;
+}
+.sheethead .x svg{width:14px;height:14px}
+
+/* form */
+.frow{margin-bottom:9px}
+.frow > label,.flabel{display:block;font-size:11px;font-weight:900;color:var(--muted);letter-spacing:.01em;margin-bottom:4px}
+.frow .opt{font-weight:800;color:var(--faint)}
+.frow input[type=text],.frow input[type=month],.frow textarea{
+  width:100%;padding:10px 12px;border:2px solid rgba(34,26,21,.22);border-radius:12px;
+  background:#fff;font-weight:700;transition:border-color .15s,background .15s;
+}
+.frow input:focus,.frow textarea:focus{border-color:var(--ink);outline:none;background:#FFFDF6}
+.frow input::placeholder,.frow textarea::placeholder{color:#BFAF9E;font-weight:600}
+.frow textarea{resize:vertical;min-height:50px;line-height:1.5}
+.frow.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.frow.two > div{position:relative;min-width:0}
+.frow.two .field{position:relative}
+.frow.two .unit{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:900;color:var(--faint);pointer-events:none}
+.frow.two .field input{padding-right:28px}
+.hint{display:block;margin-top:4px;font-size:10.5px;font-weight:800;color:var(--faint);font-style:normal;line-height:1.4}
+.hint.on{color:#B4460F}
+.chips.pick{gap:6px}
+.chips.pick .chip{padding:7px 11px;font-size:12px}
+
+.photobox{position:relative}
+.photodrop{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  width:100%;padding:11px 10px;border:2px dashed rgba(34,26,21,.28);border-radius:14px;
+  background:#FFFBF0;color:var(--ink2);font-size:12.5px;font-weight:900;
+}
+.photodrop span{font-size:10.5px;font-weight:700;color:var(--faint)}
+.photodrop:active{background:#FFF3D6}
+#photoPreview{position:relative;width:100%;border-radius:14px;overflow:hidden;border:2px solid var(--ink)}
+#photoPreview img{width:100%;height:132px;object-fit:cover;display:block}
+#photoPreview .rm{
+  position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;
+  background:#fff;border:1.5px solid var(--ink);box-shadow:0 2px 0 var(--ink);
+  display:grid;place-items:center;font-size:13px;font-weight:900;
+}
+
+.sheetfoot{
+  display:flex;gap:8px;margin-top:10px;position:sticky;
+  bottom:calc(-1 * (16px + env(safe-area-inset-bottom)));
+  margin-left:-14px;margin-right:-14px;
+  padding:8px 14px calc(12px + env(safe-area-inset-bottom));
+  background:var(--paper);border-top:1.5px solid var(--line);
+  box-shadow:0 -12px 18px -14px rgba(34,26,21,.45);
+}
+.sheetfoot .btn{padding:13px 14px;font-size:14px}
+
+/* export */
+.tabs{display:flex;gap:6px;background:#F6EEDC;border:1.5px solid var(--line);border-radius:999px;padding:4px;margin-bottom:11px}
+.tabs button{
+  flex:1;font-size:12px;font-weight:900;padding:8px 6px;border-radius:999px;color:var(--muted);
+  transition:background .16s,color .16s;min-width:0;
+}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#FFF6E2}
+.expbox{
+  border:2px solid var(--ink);border-radius:14px;background:#fff;
+  padding:12px;max-height:38vh;overflow-y:auto;overscroll-behavior:contain;
+}
+.expbox pre{
+  margin:0;font-family:var(--sans);font-size:12px;font-weight:700;line-height:1.62;
+  white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink2);
+}
+.expfoot{display:flex;gap:7px;margin-top:11px}
+.expnote{font-size:10.5px;font-weight:700;color:var(--faint);margin-top:8px;line-height:1.5;text-align:center}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:80;
+  transform:translate(-50%,14px);opacity:0;pointer-events:none;
+  max-width:calc(100vw - 32px);
+  background:var(--ink);color:#FFF6E2;border-radius:13px;padding:10px 15px;
+  font-size:12.5px;font-weight:800;letter-spacing:-.02em;text-align:center;
+  box-shadow:0 8px 22px rgba(34,26,21,.3);
+  transition:opacity .2s,transform .2s;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+body.lock .toast{bottom:auto;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-10px)}
+body.lock .toast.on{transform:translate(-50%,0)}
+
+/* print */
+#printRoot{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff !important;padding:0 !important}
+  body::before{display:none}
+  .wrap,.scrim,.sheet,.fab,.toast{display:none !important}
+  #printRoot{display:block !important}
+  #printRoot h1{font-size:19pt;letter-spacing:-.03em;margin:0 0 2mm}
+  #printRoot .pdate{font-size:9pt;color:#666;margin-bottom:6mm}
+  #printRoot pre{
+    font-family:var(--sans);font-size:10.5pt;line-height:1.62;white-space:pre-wrap;
+    word-break:keep-all;overflow-wrap:anywhere;margin:0;
+  }
+}
+
+/* ================= responsive ================= */
+@media (max-width:420px){
+  .saved{display:none}
+  .ttl p{font-size:10.5px}
+  .btn{padding:9px 11px;font-size:12px}
+}
+@media (max-width:360px){
+  .wrap{padding:11px 11px 0}
+  .mark{width:38px;height:38px;border-radius:11px}
+  .mark svg{width:21px;height:21px}
+  .ttl h1{font-size:16px}
+  .ttl p{display:none}
+  .sum{gap:8px}
+  .tile{padding:10px 11px}
+  .chip{font-size:11px;padding:5px 8px}
+  .grid{gap:11px}
+  .body{padding:10px}
+  .stbtn{font-size:10px;padding:6px 0}
+  .gridhead{margin:14px 2px 7px}
+}
+@media (min-width:720px){
+  .wrap{padding:22px 24px 0}
+  .top{padding-bottom:18px}
+  .brand{gap:12px}
+  .mark{width:50px;height:50px;border-radius:15px}
+  .mark svg{width:27px;height:27px}
+  .ttl h1{font-size:27px}
+  .ttl p{font-size:12.5px;margin-top:4px}
+  .sum{grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+  .tile.sell{grid-column:auto}
+  .tile{padding:14px 16px 13px;border-radius:20px}
+  .tile .lb{font-size:10.5px;gap:5px}
+  .tile .big{font-size:26px;margin-top:5px}
+  .tile.sell .big{font-size:32px}
+  .tile .sub{display:block}
+  .tools{padding:12px 15px 13px}
+  .grp{align-items:center}
+  .glab{width:auto;padding:0;margin-right:4px}
+  .chip{padding:7px 12px;font-size:12px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(256px,1fr));gap:15px}
+  .fab{display:none}
+  .top-add{display:inline-flex}
+  .toast{bottom:34px}
+  .gridhead h2{font-size:14px}
+  .sheet{
+    left:50%;right:auto;bottom:auto;top:50%;width:580px;max-height:88vh;
+    border:2px solid var(--ink);border-radius:24px;padding:18px 20px 20px;
+    transform:translate(-50%,-46%) scale(.985);opacity:0;
+    transition:transform .24s cubic-bezier(.22,.92,.26,1),opacity .2s,visibility 0s linear .24s;
+  }
+  .sheet.on{transform:translate(-50%,-50%) scale(1);opacity:1;transition:transform .24s cubic-bezier(.22,.92,.26,1),opacity .2s,visibility 0s}
+  .grip{display:none}
+  .expbox{max-height:44vh}
+  .sheetfoot{position:static;margin-top:16px;padding:0;background:none;border-top:0;box-shadow:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#221A15" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M3.4 7.7 12 3.5l8.6 4.2v8.6L12 20.5 3.4 16.3z"/>
+          <path d="M3.4 7.7 12 11.9l8.6-4.2M12 11.9v8.6"/>
+        </svg>
+      </div>
+      <div class="ttl">
+        <h1>집 안 물건 처분 보드</h1>
+        <p>버릴까? 팔까? 남길까? 한 장에 정리</p>
+      </div>
+    </div>
+    <div class="acts">
+      <span class="saved" id="savedPill"><i></i>자동 저장</span>
+      <button class="btn sm" id="exportBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h11M8 12h11M8 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        목록 정리
+      </button>
+      <button class="btn primary top-add" id="addBtnTop" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        물건 추가
+      </button>
+    </div>
+  </header>
+
+  <section class="sum" aria-label="요약">
+    <div class="tile sell">
+      <div class="lb">🏷️ 판매 예상 수익</div>
+      <div class="big" id="statSell">0원</div>
+      <div class="sub" id="statSellSub">아직 판매할 물건이 없어요</div>
+    </div>
+    <div class="tile">
+      <div class="lb"><span class="dot" style="background:#221A15"></span>전체</div>
+      <div class="big" id="statTotal">0</div>
+      <div class="sub" id="statBuy">구매가 합 0원</div>
+    </div>
+    <div class="tile k">
+      <div class="lb"><span class="dot" style="background:var(--keep)"></span>보관</div>
+      <div class="big" id="statKeep">0</div>
+      <div class="sub">계속 쓸 것</div>
+    </div>
+    <div class="tile t">
+      <div class="lb"><span class="dot" style="background:var(--trash)"></span>폐기</div>
+      <div class="big" id="statTrash">0</div>
+      <div class="sub">버릴 것</div>
+    </div>
+    <div class="tile d">
+      <div class="lb"><span class="dot" style="background:var(--donate)"></span>기증</div>
+      <div class="big" id="statDonate">0</div>
+      <div class="sub">나눔할 것</div>
+    </div>
+  </section>
+
+  <section class="tools" aria-label="필터">
+    <div class="grp">
+      <span class="glab">구역</span>
+      <div class="chips" id="areaChips"></div>
+    </div>
+    <div class="grp">
+      <span class="glab">결정</span>
+      <div class="chips" id="stateChips"></div>
+    </div>
+  </section>
+
+  <div class="demo" id="demoBar" hidden>
+    <span>지금은 <b>예시 물건</b>으로 채워져 있어요. 실제 물건으로 바꿔 보세요.</span>
+    <button type="button" class="mini" id="demoClear">예시 지우기</button>
+  </div>
+
+  <div class="gridhead">
+    <h2 id="listTitle">물건 목록</h2>
+    <span id="listCount"></span>
+    <select class="sortsel" id="sortSel" aria-label="정렬">
+      <option value="new">최근 추가</option>
+      <option value="price">가격 높은 순</option>
+      <option value="stale">오래 안 쓴 순</option>
+    </select>
+  </div>
+  <main class="grid" id="grid" aria-live="polite"></main>
+
+  <footer class="foot">
+    <button type="button" id="clearAll">모든 물건 지우기</button>
+    <span class="vb" aria-hidden="true"></span>
+    <button type="button" id="demoAgain">예시 다시 넣어 보기</button>
+  </footer>
+  <p class="credit">집 안 물건, 한 번에 정리하고 당근까지 · 자동 저장</p>
+</div>
+
+<button class="fab" id="addBtn" type="button">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  물건 추가
+</button>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- ========== 추가/수정 시트 ========== -->
+<section class="sheet" id="itemSheet" role="dialog" aria-modal="true" aria-labelledby="itemSheetTitle" aria-hidden="true">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheethead">
+    <h2 id="itemSheetTitle">물건 추가</h2>
+    <button class="x" type="button" data-close aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <div class="frow">
+    <label for="fName">물건 이름</label>
+    <input id="fName" type="text" placeholder="예: 공기청정기, 겨울 코트" autocomplete="off" maxlength="60">
+  </div>
+
+  <div class="frow">
+    <span class="flabel">구역</span>
+    <div class="chips pick" id="areaPick" role="group" aria-label="구역 선택"></div>
+  </div>
+
+  <div class="frow">
+    <span class="flabel">사진 <span class="opt">선택</span></span>
+    <div class="photobox" id="photoBox">
+      <input type="file" id="fPhoto" accept="image/*" class="sr" tabindex="-1">
+      <button type="button" class="photodrop" id="photoPick">
+        📷 사진 넣기
+        <span>자동으로 줄여서 저장해요 (브라우저 안에만)</span>
+      </button>
+      <div id="photoPreview" hidden>
+        <img id="photoImg" alt="첨부한 물건 사진">
+        <button type="button" class="rm" id="photoClear" aria-label="사진 빼기">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="frow two">
+    <div>
+      <label for="fBuy">구매가</label>
+      <div class="field"><input id="fBuy" type="text" inputmode="numeric" autocomplete="off" placeholder="32,900"><span class="unit">원</span></div>
+    </div>
+    <div>
+      <label for="fSell">예상 당근가</label>
+      <div class="field"><input id="fSell" type="text" inputmode="numeric" autocomplete="off" placeholder="90,000"><span class="unit">원</span></div>
+      <em class="hint" id="sellHint"></em>
+    </div>
+  </div>
+
+  <div class="frow">
+    <label for="fLast">마지막 사용</label>
+    <input id="fLast" type="month" min="1990-01" max="2100-12">
+    <em class="hint" id="usedHint">비워 두어도 괜찮아요</em>
+  </div>
+
+  <div class="frow">
+    <label for="fMemo">메모</label>
+    <textarea id="fMemo" rows="2" maxlength="200" placeholder="상태·흠집·함께 드릴 구성 등"></textarea>
+  </div>
+
+  <div class="frow">
+    <span class="flabel">결정</span>
+    <div class="chips pick" id="statePick" role="group" aria-label="처분 결정"></div>
+  </div>
+
+  <div class="sheetfoot">
+    <button class="btn danger" id="delBtn" type="button" hidden>삭제</button>
+    <button class="btn primary wide" id="saveBtn" type="button">저장</button>
+  </div>
+</section>
+
+<!-- ========== 목록 시트 ========== -->
+<section class="sheet" id="expSheet" role="dialog" aria-modal="true" aria-labelledby="expTitle" aria-hidden="true">
+  <div class="grip" aria-hidden="true"></div>
+  <div class="sheethead">
+    <h2 id="expTitle">목록 정리</h2>
+    <button class="x" type="button" data-close aria-label="닫기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button type="button" id="tabSell" role="tab" aria-selected="true" aria-controls="expPre">🏷️ 판매 목록 (당근용)</button>
+    <button type="button" id="tabDiscard" role="tab" aria-selected="false" aria-controls="expPre">🗑️ 폐기·기증 목록</button>
+  </div>
+  <div class="expbox">
+    <pre id="expPre"></pre>
+  </div>
+  <div class="expfoot">
+    <button class="btn primary wide" id="copyBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"/></svg>
+      복사
+    </button>
+    <button class="btn wide" id="copyAllBtn" type="button">전체 복사</button>
+    <button class="btn wide" id="printBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 18H5.5A1.5 1.5 0 0 1 4 16.5v-5A2.5 2.5 0 0 1 6.5 9h11A2.5 2.5 0 0 1 20 11.5v5A1.5 1.5 0 0 1 18.5 18H17"/><rect x="7" y="14" width="10" height="7" rx="1.5"/></svg>
+      인쇄
+    </button>
+  </div>
+  <p class="expnote">복사한 글은 당근 글쓰기나 메모장에 그대로 붙여 넣으면 돼요. 인쇄는 두 목록이 함께 나와요.</p>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="printRoot" aria-hidden="true"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- constants ---------- */
+  var KEY = 'bom.declutterBoard.v1';
+  var ST = {
+    keep:  {label:'보관', emoji:'📦', c:'#3B6EF5', s:'#E7EDFF', done:'보관으로 정리했어요'},
+    sell:  {label:'판매', emoji:'🏷️', c:'#FF5B2E', s:'#FFE6DC', done:'판매 목록에 담았어요'},
+    trash: {label:'폐기', emoji:'🗑️', c:'#5C5C70', s:'#EBEBF1', done:'폐기 목록으로 옮겼어요'},
+    donate:{label:'기증', emoji:'🎁', c:'#00A97A', s:'#DEF6EC', done:'기증 목록에 담았어요'}
+  };
+  var ST_ORDER = ['keep','sell','trash','donate'];
+  var AREAS = ['거실','아이방','주방','옷장','서재','욕실','창고','베란다','기타'];
+  var EMOJI = {'거실':'🛋️','아이방':'🧸','주방':'🍳','옷장':'👕','서재':'📚','욕실':'🧴','창고':'🧰','베란다':'🪴','기타':'✨'};
+
+  /* ---------- state ---------- */
+  var S = {v:1, items:[]};
+  var F = {area:'all', state:'all', sort:'new'};
+  var editingId = null;
+  var draftArea = '거실';
+  var draftState = 'keep';
+  var draftPhoto = '';
+  var expTab = 'sell';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var el = {
+    grid:$('grid'), areaChips:$('areaChips'), stateChips:$('stateChips'), sortSel:$('sortSel'),
+    areaPick:$('areaPick'), statePick:$('statePick'),
+    statTotal:$('statTotal'), statBuy:$('statBuy'), statSell:$('statSell'), statSellSub:$('statSellSub'),
+    statKeep:$('statKeep'), statTrash:$('statTrash'), statDonate:$('statDonate'),
+    listTitle:$('listTitle'), listCount:$('listCount'), demoBar:$('demoBar'),
+    scrim:$('scrim'), itemSheet:$('itemSheet'), expSheet:$('expSheet'), expPre:$('expPre'),
+    toast:$('toast'), savedPill:$('savedPill')
+  };
+
+  /* ---------- utils ---------- */
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function num(v){
+    var d = String(v == null ? '' : v).replace(/[^\d]/g, '');
+    var n = Number(d);
+    return isFinite(n) && n > 0 ? Math.round(n) : 0;
+  }
+  function won(n){
+    n = Math.max(0, Math.round(n || 0));
+    return n.toLocaleString('ko-KR') + '원';
+  }
+  function wonShort(n){
+    n = Math.max(0, Math.round(n || 0));
+    if(!n) return '0원';
+    if(n < 10000) return n.toLocaleString('ko-KR') + '원';
+    var man = Math.floor(n / 10000), rem = n % 10000;
+    return rem ? man.toLocaleString('ko-KR') + '만 ' + rem.toLocaleString('ko-KR') + '원'
+               : man.toLocaleString('ko-KR') + '만원';
+  }
+  function uid(){ return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function fmtMonth(m){
+    if(!m || !/^\d{4}-\d{2}$/.test(m)) return '';
+    return m.slice(0,4) + '.' + m.slice(5,7);
+  }
+  function monthsAgo(m){
+    if(!m || !/^\d{4}-\d{2}$/.test(m)) return null;
+    var y = +m.slice(0,4), mo = +m.slice(5,7);
+    var now = new Date();
+    return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - mo);
+  }
+  function usedInfo(m){
+    if(!m) return {text:'마지막 사용 모름', warn:false};
+    var k = monthsAgo(m);
+    if(k === null) return {text:'마지막 사용 모름', warn:false};
+    if(k < 0) return {text:'아직 안 쓴 물건', warn:false};
+    if(k === 0) return {text:'이번 달에 씀', warn:false};
+    if(k < 12) return {text:k + '개월 전 사용', warn:false};
+    var y = Math.floor(k / 12), r = k % 12;
+    return {text:y + '년' + (r ? ' ' + r + '개월' : '') + ' 지남', warn:true};
+  }
+  function todayLabel(){
+    var d = new Date();
+    return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+  function toast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('on');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function(){ el.toast.classList.remove('on'); }, 2100);
+  }
+  function flashSaved(){
+    el.savedPill.classList.add('flash');
+    el.savedPill.lastChild.textContent = '저장됨';
+    clearTimeout(flashSaved._t);
+    flashSaved._t = setTimeout(function(){
+      el.savedPill.classList.remove('flash');
+      el.savedPill.lastChild.textContent = '자동 저장';
+    }, 1500);
+  }
+
+  /* ---------- demo seed ---------- */
+  function demoItems(){
+    var base = Date.now();
+    return [
+      {name:'공기청정기', area:'거실', buy:329000, sell:90000, last:'2023-04', memo:'필터 새로 갈아 둠. 소음 거의 없어요.', decision:'sell', demo:true},
+      {name:'에어프라이어 5.5L', area:'주방', buy:79000, sell:20000, last:'2022-11', memo:'바스켓 코팅이 살짝 벗겨졌어요.', decision:'sell', demo:true},
+      {name:'아이 킥보드', area:'아이방', buy:85000, sell:25000, last:'2024-08', memo:'바퀴 마모 적고 접이식이에요.', decision:'sell', demo:true},
+      {name:'캠핑 의자 2개', area:'창고', buy:64000, sell:15000, last:'2023-09', memo:'2개 세트로만 팔아도 좋아요.', decision:'sell', demo:true},
+      {name:'겨울 롱코트', area:'옷장', buy:189000, sell:0, last:'2021-12', memo:'사이즈가 안 맞아요. 상태는 좋아요.', decision:'donate', demo:true},
+      {name:'깨진 도자기 화분', area:'베란다', buy:12000, sell:0, last:'2025-03', memo:'금이 가서 물이 새요.', decision:'trash', demo:true},
+      {name:'노트북 받침대', area:'서재', buy:25000, sell:0, last:'2022-05', memo:'', decision:'keep', demo:true}
+    ].map(function(o, i){
+      o.id = 'demo' + i;
+      o.photo = '';
+      o.createdAt = base - i * 86400000;
+      return o;
+    });
+  }
+
+  /* ---------- storage ---------- */
+  function normalize(it){
+    return {
+      id: it.id || uid(),
+      name: String(it.name || '').slice(0, 60),
+      area: AREAS.indexOf(it.area) >= 0 ? it.area : (it.area || '기타'),
+      photo: typeof it.photo === 'string' ? it.photo : '',
+      buy: num(it.buy), sell: num(it.sell),
+      last: /^\d{4}-\d{2}$/.test(it.last || '') ? it.last : '',
+      memo: String(it.memo || '').slice(0, 200),
+      decision: ST[it.decision] ? it.decision : 'keep',
+      createdAt: +it.createdAt || Date.now(),
+      demo: !!it.demo
+    };
+  }
+  function load(){
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch(e) {}
+    if(raw){
+      try{
+        var d = JSON.parse(raw);
+        if(d && Array.isArray(d.items)) S.items = d.items.map(normalize);
+      }catch(e){ S.items = []; }
+    }else{
+      S.items = demoItems();
+      persist();
+    }
+  }
+  function persist(){
+    try{
+      localStorage.setItem(KEY, JSON.stringify({v:1, items:S.items}));
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+  function commit(msg){
+    if(!persist()) toast('저장 공간이 부족해요. 사진이 큰 물건의 사진을 빼고 다시 저장해 주세요.');
+    else flashSaved();
+    renderAll();
+    if(msg) toast(msg);
+  }
+
+  /* ---------- compute ---------- */
+  function stats(){
+    var c = {keep:0, sell:0, trash:0, donate:0};
+    var buySum = 0, sellSum = 0, sellBuySum = 0;
+    S.items.forEach(function(it){
+      c[it.decision]++;
+      buySum += it.buy;
+      if(it.decision === 'sell'){ sellSum += it.sell; sellBuySum += it.buy; }
+    });
+    return {c:c, buySum:buySum, sellSum:sellSum, sellBuySum:sellBuySum, total:S.items.length};
+  }
+  function areaCount(a){
+    var n = 0;
+    S.items.forEach(function(it){ if(it.area === a) n++; });
+    return n;
+  }
+  function filtered(){
+    var arr = S.items.filter(function(it){
+      if(F.area !== 'all' && it.area !== F.area) return false;
+      if(F.state !== 'all' && it.decision !== F.state) return false;
+      return true;
+    });
+    if(F.sort === 'price'){
+      arr.sort(function(a,b){ return (b.sell - a.sell) || (b.createdAt - a.createdAt); });
+    }else if(F.sort === 'stale'){
+      arr.sort(function(a,b){
+        var am = a.last ? monthsAgo(a.last) : -1, bm = b.last ? monthsAgo(b.last) : -1;
+        return bm - am;
+      });
+    }else{
+      arr.sort(function(a,b){ return b.createdAt - a.createdAt; });
+    }
+    return arr;
+  }
+
+  /* ---------- render ---------- */
+  function renderStats(){
+    var s = stats();
+    el.statTotal.textContent = s.total + '개';
+    el.statBuy.textContent = '구매가 합 ' + won(s.buySum);
+    el.statSell.textContent = won(s.sellSum);
+    el.statSellSub.textContent = s.c.sell ? '판매 ' + s.c.sell + '개 · 원래 구매가 ' + won(s.sellBuySum)
+                                          : '아직 판매할 물건이 없어요';
+    el.statKeep.textContent = s.c.keep + '개';
+    el.statTrash.textContent = s.c.trash + '개';
+    el.statDonate.textContent = s.c.donate + '개';
+  }
+
+  function chipHTML(attrs, label, count, pressed){
+    return '<button type="button" class="chip" ' + attrs + ' aria-pressed="' + (pressed ? 'true' : 'false') + '">' +
+      esc(label) + (count != null ? ' <b>' + count + '</b>' : '') + '</button>';
+  }
+
+  function renderFilters(){
+    var html = chipHTML('data-area="all"', '전체', S.items.length, F.area === 'all');
+    AREAS.forEach(function(a){
+      var n = areaCount(a);
+      if(n === 0 && F.area !== a) return;
+      html += chipHTML('data-area="' + esc(a) + '"', a, n, F.area === a);
+    });
+    el.areaChips.innerHTML = html;
+
+    var sh = chipHTML('data-state="all"', '전체', S.items.length, F.state === 'all');
+    ST_ORDER.forEach(function(k){
+      var n = stats().c[k];
+      sh += '<button type="button" class="chip" data-state="' + k + '" aria-pressed="' + (F.state === k ? 'true' : 'false') + '">' +
+        ST[k].emoji + ' ' + ST[k].label + ' <b>' + n + '</b></button>';
+    });
+    el.stateChips.innerHTML = sh;
+    el.sortSel.value = F.sort;
+  }
+
+  function cardHTML(it){
+    var st = ST[it.decision];
+    var u = usedInfo(it.last);
+    var emoji = EMOJI[it.area] || '✨';
+    var thumb = it.photo
+      ? '<img src="' + it.photo + '" alt="" loading="lazy">'
+      : '<div class="ph"><span class="em">' + emoji + '</span><span class="an">' + esc(it.area) + '</span></div>';
+    var priceHTML = '';
+    if(it.decision === 'sell'){
+      priceHTML = (it.buy > 0 ? '<span class="buy">' + wonShort(it.buy) + '</span><span class="arw">→</span>' : '') +
+        (it.sell > 0 ? '<span class="sl">' + wonShort(it.sell) + '</span>'
+                     : '<span class="sl none">가격 미정</span>');
+    }else if(it.sell > 0){
+      priceHTML = '<span class="paid">당근가 ' + wonShort(it.sell) + '</span>';
+    }else if(it.buy > 0){
+      priceHTML = '<span class="paid">구매 ' + wonShort(it.buy) + '</span>';
+    }
+    var memo = it.memo ? '<p class="memo">' + esc(it.memo) + '</p>' : '';
+    var btns = ST_ORDER.map(function(k){
+      return '<button type="button" class="stbtn" data-st="' + k + '" style="--c:' + ST[k].c + '" aria-pressed="' +
+        (it.decision === k ? 'true' : 'false') + '">' + ST[k].label + '</button>';
+    }).join('');
+    return '<article class="card" data-id="' + it.id + '" data-state="' + it.decision +
+      '" style="--st:' + st.c + ';--st-s:' + st.s + '">' +
+        '<div class="thumb">' + thumb +
+          '<span class="stamp">' + st.emoji + ' ' + st.label + '</span>' +
+          '<button type="button" class="edit" aria-label="' + esc(it.name) + ' 수정">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="body">' +
+          '<h3 class="nm">' + esc(it.name) + '</h3>' +
+          '<div class="meta">' +
+            '<span class="tag">' + esc(it.area) + '</span>' +
+            '<span class="tag ' + (u.warn ? 'warn' : 'calm') + '">' + esc(u.text) + '</span>' +
+          '</div>' +
+          (priceHTML ? '<div class="prices">' + priceHTML + '</div>' : '') +
+          memo +
+          '<div class="stbtns" role="group" aria-label="' + esc(it.name) + ' 처분 결정">' + btns + '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function renderGrid(){
+    var arr = filtered();
+    var s = stats();
+    var title = '물건 목록';
+    var bits = [];
+    if(F.area !== 'all') bits.push(F.area);
+    if(F.state !== 'all') bits.push(ST[F.state].label);
+    if(bits.length) title = bits.join(' · ');
+    el.listTitle.textContent = title;
+    el.listCount.textContent = arr.length + '개 / 전체 ' + s.total + '개';
+
+    if(!arr.length){
+      var hasAny = S.items.length > 0;
+      el.grid.innerHTML =
+        '<div class="empty">' +
+          '<div class="ico">' + (hasAny ? '🔍' : '🧺') + '</div>' +
+          '<h3>' + (hasAny ? '이 조건에는 물건이 없어요' : '아직 등록한 물건이 없어요') + '</h3>' +
+          '<p>' + (hasAny ? '구역이나 결정 필터를 풀어 보세요.' : '안 쓰는 물건부터 하나씩 올려 보면<br>버릴 것과 팔 것이 저절로 갈라져요.') + '</p>' +
+          '<div style="margin-top:14px;display:flex;justify-content:center;gap:8px">' +
+            (hasAny
+              ? '<button class="btn sm" type="button" data-act="reset-filter">필터 풀기</button>'
+              : '<button class="btn primary" type="button" data-act="add">첫 물건 추가</button>') +
+          '</div>' +
+        '</div>';
+      return;
+    }
+    el.grid.innerHTML = arr.map(cardHTML).join('') +
+      '<button class="addcard" type="button" data-act="add"><span class="plus">＋</span>물건 추가</button>';
+  }
+
+  function renderDemoBar(){
+    var any = S.items.some(function(it){ return it.demo; });
+    el.demoBar.hidden = !any;
+  }
+
+  function renderAll(){
+    renderStats();
+    renderFilters();
+    renderGrid();
+    renderDemoBar();
+  }
+
+  /* ---------- decisions ---------- */
+  function setDecision(id, st){
+    var it = S.items.filter(function(x){ return x.id === id; })[0];
+    if(!it || !ST[st] || it.decision === st) return;
+    it.decision = st;
+    var s = stats();
+    var msg = ST[st].done;
+    if(st === 'sell') msg += ' · 예상 수익 합계 ' + won(s.sellSum);
+    commit(msg);
+  }
+
+  /* ---------- sheets ---------- */
+  function openSheet(sh){
+    el.scrim.classList.add('on');
+    sh.classList.add('on');
+    sh.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('lock');
+  }
+  function closeSheets(){
+    [el.itemSheet, el.expSheet].forEach(function(sh){
+      sh.classList.remove('on');
+      sh.setAttribute('aria-hidden', 'true');
+    });
+    el.scrim.classList.remove('on');
+    document.body.classList.remove('lock');
+  }
+
+  /* ---------- form ---------- */
+  function renderPicks(){
+    el.areaPick.innerHTML = AREAS.map(function(a){
+      return '<button type="button" class="chip" data-pick-area="' + esc(a) + '" aria-pressed="' +
+        (draftArea === a ? 'true' : 'false') + '">' + (EMOJI[a] || '✨') + ' ' + esc(a) + '</button>';
+    }).join('');
+    el.statePick.innerHTML = ST_ORDER.map(function(k){
+      return '<button type="button" class="chip" data-pick-state="' + k + '" data-state="' + k + '" aria-pressed="' +
+        (draftState === k ? 'true' : 'false') + '">' + ST[k].emoji + ' ' + ST[k].label + '</button>';
+    }).join('');
+  }
+  function setPhotoUI(){
+    var has = !!draftPhoto;
+    $('photoPreview').hidden = !has;
+    $('photoPick').hidden = has;
+    if(has) $('photoImg').src = draftPhoto;
+  }
+  function resetForm(){
+    $('fName').value = '';
+    $('fBuy').value = '';
+    $('fSell').value = '';
+    $('fLast').value = '';
+    $('fMemo').value = '';
+    draftPhoto = '';
+    setPhotoUI();
+    $('sellHint').textContent = '';
+    $('sellHint').classList.remove('on');
+    $('usedHint').textContent = '비워 두어도 괜찮아요';
+    $('delBtn').hidden = true;
+    $('itemSheetTitle').textContent = '물건 추가';
+  }
+  function openAdd(defaults){
+    editingId = null;
+    resetForm();
+    draftArea = (defaults && defaults.area) || '거실';
+    draftState = 'keep';
+    if(defaults && defaults.name) $('fName').value = defaults.name;
+    renderPicks();
+    openSheet(el.itemSheet);
+    setTimeout(function(){ try{ $('fName').focus({preventScroll:true}); }catch(e){} }, 260);
+  }
+  function openEdit(id){
+    var it = S.items.filter(function(x){ return x.id === id; })[0];
+    if(!it) return;
+    editingId = id;
+    resetForm();
+    $('itemSheetTitle').textContent = '물건 수정';
+    $('fName').value = it.name;
+    draftArea = it.area;
+    draftState = it.decision;
+    draftPhoto = it.photo || '';
+    $('fBuy').value = it.buy ? it.buy.toLocaleString('ko-KR') : '';
+    $('fSell').value = it.sell ? it.sell.toLocaleString('ko-KR') : '';
+    $('fLast').value = it.last || '';
+    $('fMemo').value = it.memo || '';
+    $('delBtn').hidden = false;
+    setPhotoUI();
+    renderPicks();
+    updateSellHint();
+    updateUsedHint();
+    openSheet(el.itemSheet);
+  }
+  function updateSellHint(){
+    var buy = num($('fBuy').value);
+    var h = $('sellHint');
+    if(buy > 0){
+      var lo = Math.round(buy * 0.3 / 100) * 100, hi = Math.round(buy * 0.4 / 100) * 100;
+      h.textContent = '참고: 구매가의 30~40%면 ' + won(lo) + '~' + won(hi);
+      h.classList.add('on');
+    }else{
+      h.textContent = '';
+      h.classList.remove('on');
+    }
+  }
+  function updateUsedHint(){
+    var v = $('fLast').value;
+    var h = $('usedHint');
+    if(!v){ h.textContent = '비워 두어도 괜찮아요'; return; }
+    var k = monthsAgo(v);
+    var u = usedInfo(v);
+    h.textContent = fmtMonth(v) + ' · ' + u.text + (k !== null && k >= 12 ? ' (한 번 더 생각해 볼 물건)' : '');
+  }
+
+  function saveItem(){
+    var name = $('fName').value.trim();
+    if(!name){
+      toast('물건 이름을 먼저 적어 주세요');
+      try{ $('fName').focus(); }catch(e){}
+      return;
+    }
+    var prev = editingId ? S.items.filter(function(x){ return x.id === editingId; })[0] : null;
+    var obj = normalize({
+      id: prev ? prev.id : uid(),
+      name: name,
+      area: draftArea,
+      photo: draftPhoto,
+      buy: num($('fBuy').value),
+      sell: num($('fSell').value),
+      last: $('fLast').value,
+      memo: $('fMemo').value.trim(),
+      decision: draftState,
+      createdAt: prev ? prev.createdAt : Date.now(),
+      demo: prev ? prev.demo : false
+    });
+    if(prev){
+      var i = S.items.indexOf(prev);
+      S.items[i] = obj;
+    }else{
+      S.items.unshift(obj);
+      // 지금 필터에 안 보이는 구역/상태로 추가하면 필터를 풀어 카드가 보이게 한다
+      if((F.area !== 'all' && F.area !== obj.area) || (F.state !== 'all' && F.state !== obj.decision)){
+        F.area = 'all';
+        F.state = 'all';
+      }
+    }
+    closeSheets();
+    commit(prev ? '수정했어요' : '물건을 추가했어요 · ' + ST[obj.decision].label);
+  }
+
+  function deleteItem(){
+    if(!editingId) return;
+    var it = S.items.filter(function(x){ return x.id === editingId; })[0];
+    if(!it) return;
+    var b = $('delBtn');
+    if(b.dataset.armed !== '1'){
+      b.dataset.armed = '1';
+      b.textContent = '정말 삭제할까요?';
+      setTimeout(function(){ if(b.dataset.armed === '1'){ b.dataset.armed = ''; b.textContent = '삭제'; } }, 2600);
+      return;
+    }
+    S.items = S.items.filter(function(x){ return x.id !== editingId; });
+    b.dataset.armed = '';
+    b.textContent = '삭제';
+    closeSheets();
+    commit('삭제했어요');
+  }
+
+  /* ---------- photo ---------- */
+  function resizePhoto(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = function(){
+        var im = new Image();
+        im.onerror = reject;
+        im.onload = function(){
+          var MAX = 720;
+          var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+          var sc = Math.min(1, MAX / Math.max(w, h));
+          w = Math.max(1, Math.round(w * sc)); h = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          var cx = cv.getContext('2d');
+          cx.fillStyle = '#ffffff';
+          cx.fillRect(0, 0, w, h);
+          cx.drawImage(im, 0, 0, w, h);
+          try{
+            resolve(cv.toDataURL('image/jpeg', 0.72));
+          }catch(e){ reject(e); }
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* ---------- export text ---------- */
+  function sellList(){ return S.items.filter(function(i){ return i.decision === 'sell'; }); }
+  function buildSellText(){
+    var arr = sellList();
+    var total = arr.reduce(function(a, b){ return a + b.sell; }, 0);
+    var t = '🏷️ 판매 목록 (당근용) · ' + arr.length + '개' + (total ? ' · 합계 ' + won(total) : '') + '\n';
+    if(!arr.length){
+      t += '\n아직 판매로 정한 물건이 없어요.\n집 안 물건을 훑고 카드에서 [판매]를 눌러 보세요.\n';
+      return t;
+    }
+    arr.forEach(function(it, n){
+      t += '\n' + (n + 1) + '. ' + it.name + ' — ' + (it.sell ? won(it.sell) : '가격 미정') + '\n';
+      var line = '   구역: ' + it.area;
+      if(it.last) line += ' · 마지막 사용 ' + fmtMonth(it.last);
+      if(it.buy) line += ' · 구매가 ' + won(it.buy);
+      t += line + '\n';
+      if(it.memo) t += '   메모: ' + it.memo + '\n';
+    });
+    t += '\n※ 가격은 예상가예요. 당근 시세를 보고 조정해 주세요.';
+    return t;
+  }
+  function buildDiscardText(){
+    var trash = S.items.filter(function(i){ return i.decision === 'trash'; });
+    var donate = S.items.filter(function(i){ return i.decision === 'donate'; });
+    var t = '🗑️ 폐기 · 기증 목록 · ' + (trash.length + donate.length) + '개\n';
+    t += '\n■ 폐기 (' + trash.length + '개)\n';
+    if(!trash.length) t += '  없음\n';
+    trash.forEach(function(it, n){
+      t += '  ' + (n + 1) + ') ' + it.name + ' — ' + it.area + '\n';
+      if(it.memo) t += '     ' + it.memo + '\n';
+    });
+    t += '\n■ 기증 (' + donate.length + '개)\n';
+    if(!donate.length) t += '  없음\n';
+    donate.forEach(function(it, n){
+      t += '  ' + (n + 1) + ') ' + it.name + ' — ' + it.area + '\n';
+      if(it.memo) t += '     ' + it.memo + '\n';
+    });
+    t += '\n※ 폐기는 구청 대형폐기물 신고, 기증은 동 주민센터·아름다운가게를 확인해 보세요.';
+    return t;
+  }
+  function expText(tab){ return tab === 'sell' ? buildSellText() : buildDiscardText(); }
+
+  function renderExport(){
+    el.expPre.textContent = expText(expTab);
+    $('tabSell').setAttribute('aria-selected', expTab === 'sell' ? 'true' : 'false');
+    $('tabDiscard').setAttribute('aria-selected', expTab === 'discard' ? 'true' : 'false');
+  }
+  function openExport(){
+    renderExport();
+    openSheet(el.expSheet);
+  }
+
+  function copyText(t){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t).then(function(){ return true; }, function(){ return legacyCopy(t); });
+    }
+    return Promise.resolve(legacyCopy(t));
+  }
+  function legacyCopy(t){
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, t.length);
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function printLists(){
+    var root = $('printRoot');
+    root.innerHTML = '<h1>집 안 물건 처분 목록</h1><p class="pdate">' + esc(todayLabel()) + ' 기준</p><pre></pre>';
+    root.querySelector('pre').textContent = buildSellText() + '\n\n' + buildDiscardText();
+    setTimeout(function(){ window.print(); }, 60);
+  }
+
+  /* ---------- events ---------- */
+  el.grid.addEventListener('click', function(e){
+    var st = e.target.closest('[data-st]');
+    if(st){
+      var card = st.closest('.card');
+      if(card) setDecision(card.dataset.id, st.dataset.st);
+      return;
+    }
+    var ed = e.target.closest('.edit');
+    if(ed){
+      var c2 = ed.closest('.card');
+      if(c2) openEdit(c2.dataset.id);
+      return;
+    }
+    var act = e.target.closest('[data-act]');
+    if(act){
+      if(act.dataset.act === 'add') openAdd();
+      else if(act.dataset.act === 'reset-filter'){ F.area = 'all'; F.state = 'all'; renderFilters(); renderGrid(); }
+    }
+  });
+
+  el.areaChips.addEventListener('click', function(e){
+    var b = e.target.closest('[data-area]');
+    if(!b) return;
+    F.area = b.dataset.area;
+    renderFilters(); renderGrid();
+  });
+  el.stateChips.addEventListener('click', function(e){
+    var b = e.target.closest('[data-state]');
+    if(!b) return;
+    F.state = b.dataset.state;
+    renderFilters(); renderGrid();
+  });
+  el.sortSel.addEventListener('change', function(){
+    F.sort = el.sortSel.value;
+    renderGrid();
+  });
+
+  $('addBtn').addEventListener('click', function(){ openAdd(); });
+  $('addBtnTop').addEventListener('click', function(){ openAdd(); });
+  $('exportBtn').addEventListener('click', openExport);
+  el.scrim.addEventListener('click', closeSheets);
+  document.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', closeSheets); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && el.scrim.classList.contains('on')) closeSheets();
+    if((e.metaKey || e.ctrlKey) && e.key === 'Enter' && el.itemSheet.classList.contains('on')){ e.preventDefault(); saveItem(); }
+  });
+
+  el.areaPick.addEventListener('click', function(e){
+    var b = e.target.closest('[data-pick-area]');
+    if(!b) return;
+    draftArea = b.dataset.pickArea;
+    renderPicks();
+  });
+  el.statePick.addEventListener('click', function(e){
+    var b = e.target.closest('[data-pick-state]');
+    if(!b) return;
+    draftState = b.dataset.pickState;
+    renderPicks();
+  });
+
+  $('photoPick').addEventListener('click', function(){ $('fPhoto').click(); });
+  $('fPhoto').addEventListener('change', function(e){
+    var f = e.target.files && e.target.files[0];
+    if(!f) return;
+    resizePhoto(f).then(function(d){
+      draftPhoto = d;
+      setPhotoUI();
+    }, function(){
+      toast('사진을 읽지 못했어요. 다른 사진으로 해보세요.');
+    }).then(function(){ e.target.value = ''; });
+  });
+  $('photoClear').addEventListener('click', function(){
+    draftPhoto = '';
+    setPhotoUI();
+    $('fPhoto').value = '';
+  });
+
+  ['fBuy','fSell'].forEach(function(id){
+    var inp = $(id);
+    inp.addEventListener('input', function(){ if(id === 'fBuy') updateSellHint(); });
+    inp.addEventListener('focus', function(){ inp.value = inp.value.replace(/[^\d]/g, ''); });
+    inp.addEventListener('blur', function(){
+      var n = num(inp.value);
+      inp.value = n ? n.toLocaleString('ko-KR') : '';
+      if(id === 'fBuy') updateSellHint();
+    });
+  });
+  $('fLast').addEventListener('input', updateUsedHint);
+  $('fLast').addEventListener('change', updateUsedHint);
+  $('saveBtn').addEventListener('click', saveItem);
+  $('delBtn').addEventListener('click', deleteItem);
+
+  $('tabSell').addEventListener('click', function(){ expTab = 'sell'; renderExport(); });
+  $('tabDiscard').addEventListener('click', function(){ expTab = 'discard'; renderExport(); });
+  $('copyBtn').addEventListener('click', function(){
+    var t = expText(expTab);
+    copyText(t).then(function(ok){
+      toast(ok ? '복사했어요. 당근 글쓰기에 붙여 넣으세요.' : '복사가 안 됐어요. 긴 글을 직접 선택해 주세요.');
+    });
+  });
+  $('copyAllBtn').addEventListener('click', function(){
+    copyText(buildSellText() + '\n\n' + buildDiscardText()).then(function(ok){
+      toast(ok ? '두 목록을 한 번에 복사했어요.' : '복사가 안 됐어요. 긴 글을 직접 선택해 주세요.');
+    });
+  });
+  $('printBtn').addEventListener('click', printLists);
+
+  $('demoClear').addEventListener('click', function(){
+    S.items = S.items.filter(function(it){ return !it.demo; });
+    commit('예시 물건을 지웠어요');
+  });
+  $('demoAgain').addEventListener('click', function(){
+    var have = S.items.some(function(it){ return it.demo; });
+    if(have){ toast('이미 예시가 들어 있어요'); return; }
+    S.items = S.items.concat(demoItems());
+    commit('예시 물건 7개를 다시 넣었어요');
+  });
+  $('clearAll').addEventListener('click', function(){
+    var b = $('clearAll');
+    if(b.dataset.armed !== '1'){
+      b.dataset.armed = '1';
+      b.textContent = '정말 모두 지울까요?';
+      setTimeout(function(){ if(b.dataset.armed === '1'){ b.dataset.armed = ''; b.textContent = '모든 물건 지우기'; } }, 2800);
+      return;
+    }
+    b.dataset.armed = '';
+    b.textContent = '모든 물건 지우기';
+    S.items = [];
+    commit('보드를 비웠어요');
+  });
+
+  /* ---------- boot ---------- */
+  load();
+  renderAll();
+
+  window.__db = {
+    KEY: KEY,
+    get state(){ return S; },
+    get filter(){ return F; },
+    stats: stats,
+    filtered: filtered,
+    buildSellText: buildSellText,
+    buildDiscardText: buildDiscardText,
+    setDecision: setDecision,
+    openAdd: openAdd,
+    openEdit: openEdit,
+    resetFilters: function(){ F.area = 'all'; F.state = 'all'; renderFilters(); renderGrid(); }
+  };
+})();
+</script>
+</body>
+</html>
